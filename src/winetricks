@@ -3145,7 +3145,20 @@ winetricks_early_wine()
 # Currently only used by w_expand_env()
 winetricks_early_wine_arch()
 {
-    WINE="${WINE_ARCH}" winetricks_early_wine "$@"
+    if [ -n "${WINE_ARCH}" ]; then
+        # Prefer the architecture-specific Wine binary when it is available.
+        if command -v "${WINE_ARCH}" >/dev/null 2>&1 || [ -x "${WINE_ARCH}" ]; then
+            WINE="${WINE_ARCH}" winetricks_early_wine "$@"
+            return
+        fi
+
+        # If the configured WINE_ARCH cannot be executed (for example, a missing
+        # wine64 wrapper on platforms that only ship a single multi-arch wine),
+        # fall back to the generic WINE binary instead of failing outright.
+        w_warn "Configured WINE_ARCH binary \"${WINE_ARCH}\" is not executable; falling back to \"${WINE}\"."
+    fi
+
+    winetricks_early_wine "$@"
 }
 
 winetricks_detect_gui()
