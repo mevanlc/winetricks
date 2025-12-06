@@ -1087,6 +1087,12 @@ w_expand_env()
 winetricks_get_file_arch()
 {
     _W_file="$1"
+    if [ -z "${_W_file}" ]; then
+        # Caller did not provide a binary path; this often indicates that
+        # the configured wine or wineserver command could not be resolved.
+        echo ""
+        return
+    fi
     # macOS uses Mach-O binaries, not ELF
     if [ "$(uname -s)" = "Darwin" ]; then
         _W_lipo_output="$(lipo -archs "${_W_file}")"
@@ -4481,6 +4487,9 @@ winetricks_set_wineprefix()
         if [ -z "${WINESERVER_BIN}" ]; then
             WINESERVER_BIN="$(command -v "${WINESERVER}")"
         fi
+        if [ -z "${WINESERVER_BIN}" ] || [ ! -x "${WINESERVER_BIN}" ]; then
+            w_die "Could not find executable wineserver binary for \"${WINESERVER}\". Please ensure Wine is installed and \"${WINESERVER}\" is on your PATH, or set WINESERVER_BIN to the full path."
+        fi
 
         # wineboot often is a link pointing to wineapploader in Wine's bindir. If we don't find binaries we may look for them there later
         if [ -n "${READLINK_F}" ]; then
@@ -4516,6 +4525,9 @@ winetricks_set_wineprefix()
 
         if [ -z "${WINE_BIN}" ]; then
             WINE_BIN="$(command -v "${WINE}")"
+        fi
+        if [ -z "${WINE_BIN}" ] || [ ! -x "${WINE_BIN}" ]; then
+            w_die "Could not find executable wine binary for \"${WINE}\". Please ensure Wine is installed and \"${WINE}\" is on your PATH, or set WINE_BIN to the full path."
         fi
         _W_wine_binary_arch="$(winetricks_get_file_arch "${WINE_BIN}")"
         if [ -z "${_W_wine_binary_arch}" ]; then
